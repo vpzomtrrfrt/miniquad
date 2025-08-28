@@ -371,18 +371,7 @@ public class MainActivity extends Activity {
 
 	public Insets getSafeInsets() {
 		WindowInsets windowInsets = this.getWindow().getDecorView().getRootView().getRootWindowInsets();
-		DisplayCutout displayCutout = windowInsets.getDisplayCutout();
-
-		if (displayCutout == null) {
-			return Insets.NONE;
-		} else {
-			return Insets.of(
-				displayCutout.getSafeInsetLeft(),
-				displayCutout.getSafeInsetTop(),
-				displayCutout.getSafeInsetRight(),
-				displayCutout.getSafeInsetBottom()
-			);
-		}
+		return windowInsets.getInsets(WindowInsets.Type.systemGestures());
 	}
 }
 
