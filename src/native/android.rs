@@ -189,10 +189,13 @@ impl MainThreadState {
                 self.destroy_surface();
             },
             Message::SurfaceChanged { width, height } => {
+                let safe_insets = get_safe_insets();
+
                 {
                     let mut d = crate::native_display().lock().unwrap();
                     d.screen_width = width as _;
                     d.screen_height = height as _;
+                    d.safe_insets = safe_insets;
                 }
                 self.event_handler.resize_event(width as _, height as _);
             }
@@ -449,6 +452,7 @@ where
         let clipboard = Box::new(AndroidClipboard::new());
         let tx_fn = Box::new(move |req| tx.send(Message::Request(req)).unwrap());
         crate::set_or_replace_display(NativeDisplayData {
+            safe_insets: get_safe_insets(),
             high_dpi: conf.high_dpi,
             blocking_event_loop: conf.platform.blocking_event_loop,
             ..NativeDisplayData::new(screen_width as _, screen_height as _, tx_fn, clipboard)
@@ -695,5 +699,66 @@ pub(crate) unsafe fn load_asset(filepath: *const ::core::ffi::c_char, out: *mut 
 
         (*out).content_length = length as _;
         (*out).content = buffer as _;
+    }
+}
+
+fn get_safe_insets() -> crate::window::Insets {
+    unsafe {
+        let env = attach_jni_env();
+
+        assert!(!ACTIVITY.is_null());
+
+        let safe_insets = ndk_utils::call_object_method!(
+            env,
+            ACTIVITY,
+            "getSafeInsets",
+            "()Landroid/graphics/Insets;"
+        );
+
+        let get_object_class = (**env).GetObjectClass.unwrap();
+        let get_field_id = (**env).GetFieldID.unwrap();
+        let get_int_field = (**env).GetIntField.unwrap();
+
+        let class = get_object_class(env, safe_insets);
+        let sig = std::ffi::CString::new("I").unwrap();
+
+        let left = {
+            let field = std::ffi::CString::new("left").unwrap();
+            let field = get_field_id(env, class, field.as_ptr() as _, sig.as_ptr() as _);
+            assert!(!field.is_null());
+
+            get_int_field(env, safe_insets, field) as u32
+        };
+
+        let top = {
+            let field = std::ffi::CString::new("top").unwrap();
+            let field = get_field_id(env, class, field.as_ptr() as _, sig.as_ptr() as _);
+            assert!(!field.is_null());
+
+            get_int_field(env, safe_insets, field) as u32
+        };
+
+        let right = {
+            let field = std::ffi::CString::new("right").unwrap();
+            let field = get_field_id(env, class, field.as_ptr() as _, sig.as_ptr() as _);
+            assert!(!field.is_null());
+
+            get_int_field(env, safe_insets, field) as u32
+        };
+
+        let bottom = {
+            let field = std::ffi::CString::new("bottom").unwrap();
+            let field = get_field_id(env, class, field.as_ptr() as _, sig.as_ptr() as _);
+            assert!(!field.is_null());
+
+            get_int_field(env, safe_insets, field) as u32
+        };
+
+        crate::window::Insets {
+            left,
+            top,
+            right,
+            bottom,
+        }
     }
 }

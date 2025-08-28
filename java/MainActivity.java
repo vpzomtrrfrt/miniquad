@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.util.Log;
 
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Surface;
 import android.view.Window;
@@ -367,5 +368,21 @@ public class MainActivity extends Activity {
         ClipData clip = ClipData.newPlainText("label", text);
         clipboard.setPrimaryClip(clip);
     }
+
+	public Insets getSafeInsets() {
+		WindowInsets windowInsets = this.getWindow().getDecorView().getRootView().getRootWindowInsets();
+		DisplayCutout displayCutout = windowInsets.getDisplayCutout();
+
+		if (displayCutout == null) {
+			return Insets.NONE;
+		} else {
+			return Insets.of(
+				displayCutout.getSafeInsetLeft(),
+				displayCutout.getSafeInsetTop(),
+				displayCutout.getSafeInsetRight(),
+				displayCutout.getSafeInsetBottom()
+			);
+		}
+	}
 }
 

@@ -119,6 +119,14 @@ fn native_display() -> &'static Mutex<native::NativeDisplayData> {
 pub mod window {
     use super::*;
 
+    #[derive(Default, Clone, Copy, Debug)]
+    pub struct Insets {
+        pub left: u32,
+        pub top: u32,
+        pub right: u32,
+        pub bottom: u32,
+    }
+
     /// The same as
     /// ```ignore
     /// if metal {
@@ -325,6 +333,13 @@ pub mod window {
     pub fn get_window_position() -> (u32, u32) {
         let d = native_display().lock().unwrap();
         d.screen_position
+    }
+
+    /// Get the screen insets that would avoid any display cutouts.
+    /// Currently only implemented on Android.
+    pub fn get_safe_insets() -> Insets {
+        let d = native_display().lock().unwrap();
+        d.safe_insets
     }
 
     pub fn set_fullscreen(fullscreen: bool) {
